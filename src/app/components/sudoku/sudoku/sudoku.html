@@ -1,0 +1,515 @@
+<div
+  class="sakura-app relative min-h-screen w-full overflow-x-hidden flex flex-col items-center justify-start px-3 py-4 sm:py-6 select-none"
+>
+  <!-- Ambient / Celebratory Falling Sakura Petals -->
+  @if (petalsEnabled() || isWon()) {
+  <div
+    class="pointer-events-none fixed inset-0 overflow-hidden z-0"
+    aria-hidden="true"
+  >
+    @for (p of activePetals(); track p.id) {
+    <span
+      class="sakura-petal"
+      [style.left.%]="p.left"
+      [style.width.px]="p.size"
+      [style.height.px]="p.size * 1.25"
+      [style.opacity]="isWon() ? Math.min(1, p.opacity + 0.35) : p.opacity"
+      [style.animation-duration.s]="isWon() ? p.duration * 0.55 : p.duration"
+      [style.animation-delay.s]="p.delay"
+      [style.--drift]="p.drift + 'px'"
+      [style.--rot]="p.rotate + 'deg'"
+    ></span>
+    }
+  </div>
+  }
+
+  <!-- Main Mobile-First Container -->
+  <div class="relative z-10 w-full max-w-[460px] flex flex-col gap-3">
+    <!-- Header -->
+    <header class="flex items-center justify-between px-1">
+      <div class="flex items-center gap-2">
+        <!-- Sakura Blossom SVG Icon -->
+        <svg
+          class="w-8 h-8 text-[#E07A96] drop-shadow-sm shrink-0"
+          viewBox="0 0 64 64"
+          fill="currentColor"
+          aria-hidden="true"
+        >
+          <path
+            d="M32 6c4 0 8 7 8 14 0 4-3 8-8 10-5-2-8-6-8-10 0-7 4-14 8-14z"
+            opacity="0.95"
+          />
+          <path
+            d="M57 24c1 4-4 10-11 12-4 1-9-1-12-5 0-5 3-9 7-11 7-2 15 0 16 4z"
+            opacity="0.9"
+          />
+          <path
+            d="M47 54c-3 2-10-1-14-7-2-3-2-8 1-12 5-2 10-1 13 3 4 6 3 13 0 16z"
+            opacity="0.95"
+          />
+          <path
+            d="M17 54c-3-3-4-10 0-16 3-4 8-5 13-3 3 4 3 9 1 12-4 6-11 9-14 7z"
+            opacity="0.9"
+          />
+          <path
+            d="M7 24c1-4 9-6 16-4 4 2 7 6 7 11-3 4-8 6-12 5-7-2-12-8-11-12z"
+            opacity="0.95"
+          />
+          <circle cx="32" cy="31" r="4.5" fill="#FDE4CF" />
+        </svg>
+        <div>
+          <h1
+            class="font-title text-2xl sm:text-[26px] font-bold leading-tight text-[#3D2C35] tracking-wide"
+            routerLink="/home"
+          >
+            Sudoku
+          </h1>
+        </div>
+      </div>
+
+      <!-- Header Actions -->
+      <div class="flex items-center gap-1.5">
+        <button
+          type="button"
+          (click)="toggleDebug()"
+          class="p-2 rounded-full transition-colors border shadow-sm"
+          [class]="debugOpen()
+                ? 'bg-[#C04D6B] text-white border-[#C04D6B]'
+                : 'bg-white/90 text-[#8C5E6B] border-[#F0D5DC] hover:bg-[#FCE7EC]'"
+          title="Developer & Debug Panel"
+          aria-label="Toggle Developer and Debug Panel"
+        >
+          <svg
+            class="w-4 h-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"
+            />
+          </svg>
+        </button>
+        <button
+          type="button"
+          (click)="startNewGame(difficulty())"
+          class="px-3 py-1.5 rounded-full text-xs font-bold bg-white/90 text-[#C04D6B] border border-[#F0D5DC] shadow-sm hover:bg-[#FCE7EC] active:scale-95 transition-all"
+        >
+          New
+        </button>
+      </div>
+    </header>
+
+    <!-- Collapsible Dev & Debug Panel -->
+    @if (debugOpen()) {
+    <section
+      class="rounded-2xl bg-white/95 border border-[#E8C5CE] shadow-md p-3.5 flex flex-col gap-3 text-xs text-[#3D2C35] animate-fade-in"
+    >
+      <div
+        class="flex items-center justify-between border-b border-[#FCE7EC] pb-2"
+      >
+        <span class="font-bold text-[#C04D6B] flex items-center gap-1.5">
+          <span class="inline-block w-2 h-2 rounded-full bg-[#C04D6B]"></span>
+          Dev &amp; Debug Panel
+        </span>
+        <button
+          type="button"
+          (click)="toggleDebug()"
+          class="text-[#8C5E6B] hover:text-[#3D2C35] font-bold"
+        >
+          ✕
+        </button>
+      </div>
+
+      <!-- Toggles -->
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="showCoords.set(!showCoords())"
+          class="px-2.5 py-2 rounded-xl border font-semibold text-left transition-all"
+          [class]="showCoords() ? 'bg-[#FCE7EC] border-[#C04D6B] text-[#C04D6B]' : 'bg-[#FFF7F8] border-[#E8C5CE] text-[#6B4F58]'"
+        >
+          Coords (x,y): {{ showCoords() ? 'ON' : 'OFF' }}
+        </button>
+        <button
+          type="button"
+          (click)="autoCheckMistakes.set(!autoCheckMistakes())"
+          class="px-2.5 py-2 rounded-xl border font-semibold text-left transition-all"
+          [class]="autoCheckMistakes() ? 'bg-[#FCE7EC] border-[#C04D6B] text-[#C04D6B]' : 'bg-[#FFF7F8] border-[#E8C5CE] text-[#6B4F58]'"
+        >
+          Auto-Check: {{ autoCheckMistakes() ? 'ON' : 'OFF' }}
+        </button>
+        <button
+          type="button"
+          (click)="petalsEnabled.set(!petalsEnabled())"
+          class="px-2.5 py-2 rounded-xl border font-semibold text-left transition-all"
+          [class]="petalsEnabled() ? 'bg-[#FCE7EC] border-[#C04D6B] text-[#C04D6B]' : 'bg-[#FFF7F8] border-[#E8C5CE] text-[#6B4F58]'"
+        >
+          Petals: {{ petalsEnabled() ? 'ON' : 'OFF' }}
+        </button>
+        <button
+          type="button"
+          (click)="resetMistakes()"
+          class="px-2.5 py-2 rounded-xl border border-[#E8C5CE] bg-[#FFF7F8] text-[#6B4F58] font-semibold text-left hover:bg-[#FCE7EC]"
+        >
+          Reset Mistakes
+        </button>
+      </div>
+
+      <!-- Quick Win / Solver Actions -->
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          (click)="autoFillExceptOne()"
+          class="px-2.5 py-2 rounded-xl bg-[#FDE4CF] text-[#7A4424] font-bold hover:brightness-95 transition-all"
+        >
+          Fill All Except 1
+        </button>
+        <button
+          type="button"
+          (click)="revealSolution()"
+          class="px-2.5 py-2 rounded-xl bg-[#C04D6B] text-white font-bold hover:brightness-105 transition-all"
+        >
+          Reveal Solution
+        </button>
+      </div>
+
+      <!-- Selected Cell Inspector -->
+      @if (selectedCell(); as cell) {
+      <div
+        class="rounded-xl bg-[#FFF7F8] border border-[#F0D5DC] px-3 py-2 flex items-center justify-between text-[11px]"
+      >
+        <span
+          >Selected: <strong>(r:{{ cell.row }}, c:{{ cell.col }})</strong></span
+        >
+        <span>Val: <strong>{{ cell.value ?? '—' }}</strong></span>
+        <span
+          >Sol:
+          <strong class="text-[#C04D6B]">{{ cell.solution }}</strong></span
+        >
+      </div>
+      }
+    </section>
+    }
+
+    <!-- Difficulty Pill Toggle & Stats Row -->
+    <div class="flex flex-wrap items-center justify-between gap-2 px-0.5">
+      <!-- Difficulty Pills -->
+      <div
+        class="inline-flex rounded-full bg-white/80 p-1 border border-[#F0D5DC] shadow-sm"
+      >
+        @for (lvl of difficulties; track lvl) {
+        <button
+          type="button"
+          (click)="startNewGame(lvl)"
+          class="px-3 py-1 rounded-full text-xs font-bold capitalize transition-all"
+          [class]="difficulty() === lvl
+                  ? 'bg-[#C04D6B] text-white shadow-sm'
+                  : 'text-[#8C5E6B] hover:text-[#3D2C35]'"
+        >
+          {{ lvl }}
+        </button>
+        }
+      </div>
+
+      <!-- Stats: Mistakes & Timer -->
+      <div class="flex items-center gap-3 text-xs font-bold text-[#6B4F58]">
+        <div
+          class="flex items-center gap-1 bg-white/80 px-2.5 py-1.5 rounded-full border border-[#F0D5DC] shadow-sm"
+        >
+          <span>Mistakes:</span>
+          <span [class]="mistakes() > 0 ? 'text-[#D94E5A]' : 'text-[#3D2C35]'"
+            >{{ mistakes() }}</span
+          >
+        </div>
+        <button
+          type="button"
+          (click)="togglePause()"
+          class="flex items-center gap-1.5 bg-white/80 px-2.5 py-1.5 rounded-full border border-[#F0D5DC] shadow-sm hover:bg-[#FCE7EC] transition-colors"
+          [attr.aria-label]="isPaused() ? 'Resume timer' : 'Pause timer'"
+        >
+          <span class="tabular-nums text-[#3D2C35]">{{ formattedTime() }}</span>
+          @if (isPaused()) {
+          <svg
+            class="w-3.5 h-3.5 text-[#C04D6B]"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <polygon points="6 4 20 12 6 20 6 4" />
+          </svg>
+          } @else {
+          <svg
+            class="w-3.5 h-3.5 text-[#8C5E6B]"
+            viewBox="0 0 24 24"
+            fill="currentColor"
+          >
+            <rect x="6" y="4" width="4" height="16" rx="1" />
+            <rect x="14" y="4" width="4" height="16" rx="1" />
+          </svg>
+          }
+        </button>
+      </div>
+    </div>
+
+    <!-- 9x9 Sudoku Board Card -->
+    <div
+      class="relative rounded-2xl bg-white p-1.5 sm:p-2 shadow-[0_10px_30px_-10px_rgba(140,94,107,0.25)] border border-[#F0D5DC]"
+    >
+      <!-- Pause Overlay -->
+      @if (isPaused() && !isWon()) {
+      <div
+        class="absolute inset-0 z-20 rounded-2xl bg-[#FFF7F8]/95 backdrop-blur-[2px] flex flex-col items-center justify-center gap-3"
+      >
+        <span class="font-title text-2xl font-bold text-[#3D2C35]">Paused</span>
+        <p class="text-xs text-[#8C5E6B]">
+          Okay to take a break!
+        </p>
+        <button
+          type="button"
+          (click)="togglePause()"
+          class="px-5 py-2 rounded-full bg-[#C04D6B] text-white text-sm font-bold shadow-md hover:brightness-105 active:scale-95 transition-all"
+        >
+          Resume Game
+        </button>
+      </div>
+      }
+
+      <!-- Grid -->
+      <div
+        class="sudoku-grid w-full aspect-square grid grid-cols-9 grid-rows-9 border-[2.5px] border-[#8C5E6B] rounded-xl overflow-hidden bg-white"
+      >
+        @for (row of board(); track $index; let r = $index) { @for (cell of row;
+        track cell.col; let c = $index) {
+        <button
+          type="button"
+          (click)="selectCell(r, c)"
+          class="sudoku-cell relative w-full h-full flex items-center justify-center focus:outline-none transition-colors duration-75"
+          [class]="getCellClasses(cell)"
+          [attr.aria-label]="'Row ' + (r + 1) + ' Column ' + (c + 1) + (cell.value ? ' value ' + cell.value : ' empty')"
+        >
+          <!-- Debug Coordinate Badge -->
+          @if (showCoords()) {
+          <span
+            class="absolute top-[1px] left-[2px] text-[7px] leading-none font-semibold text-[#B57B8A] pointer-events-none"
+          >
+            {{ r }},{{ c }}
+          </span>
+          } @if (cell.value !== null) {
+          <span
+            class="text-[20px] sm:text-[24px] leading-none font-bold"
+            [class]="getCellTextClass(cell)"
+          >
+            {{ cell.value }}
+          </span>
+          } @else if (cell.notes.length > 0) {
+          <!-- 3x3 Pencil Notes Grid -->
+          <div
+            class="w-full h-full grid grid-cols-3 grid-rows-3 p-[1px] pointer-events-none"
+          >
+            @for (n of numbers; track n) {
+            <span
+              class="flex items-center justify-center text-[8px] sm:text-[9px] leading-none font-bold text-[#8C5E6B]"
+            >
+              {{ cell.notes.includes(n) ? n : '' }}
+            </span>
+            }
+          </div>
+          }
+        </button>
+        } }
+      </div>
+    </div>
+
+    <!-- Action Bar: Undo, Erase, Notes, Hint -->
+    <div class="grid grid-cols-4 gap-2 px-0.5">
+      <button
+        type="button"
+        (click)="undo()"
+        [disabled]="history().length === 0"
+        class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-white/90 border border-[#F0D5DC] shadow-sm text-[#6B4F58] hover:bg-[#FCE7EC] active:scale-95 transition-all disabled:opacity-40 disabled:pointer-events-none"
+      >
+        <svg
+          class="w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 7v6h6" />
+          <path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13" />
+        </svg>
+        <span class="text-[11px] font-bold">Undo</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="erase()"
+        class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-white/90 border border-[#F0D5DC] shadow-sm text-[#6B4F58] hover:bg-[#FCE7EC] active:scale-95 transition-all"
+      >
+        <svg
+          class="w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"
+          />
+          <path d="M22 21H7" />
+          <path d="m5 11 9 9" />
+        </svg>
+        <span class="text-[11px] font-bold">Erase</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="notesMode.set(!notesMode())"
+        class="relative flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl border shadow-sm active:scale-95 transition-all"
+        [class]="notesMode()
+              ? 'bg-[#C04D6B] border-[#C04D6B] text-white'
+              : 'bg-white/90 border-[#F0D5DC] text-[#6B4F58] hover:bg-[#FCE7EC]'"
+      >
+        <span
+          class="absolute top-1.5 right-2 text-[8px] font-extrabold px-1.5 py-0.5 rounded-full uppercase"
+          [class]="notesMode() ? 'bg-white text-[#C04D6B]' : 'bg-[#FCE7EC] text-[#8C5E6B]'"
+        >
+          {{ notesMode() ? 'ON' : 'OFF' }}
+        </span>
+        <svg
+          class="w-5 h-5"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+        </svg>
+        <span class="text-[11px] font-bold">Notes</span>
+      </button>
+
+      <button
+        type="button"
+        (click)="useHint()"
+        class="flex flex-col items-center justify-center gap-1 py-2.5 rounded-2xl bg-white/90 border border-[#F0D5DC] shadow-sm text-[#6B4F58] hover:bg-[#FCE7EC] active:scale-95 transition-all"
+      >
+        <svg
+          class="w-5 h-5 text-[#E07A96]"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"
+          />
+          <path d="M9 18h6" />
+          <path d="M10 22h4" />
+        </svg>
+        <span class="text-[11px] font-bold">Hint</span>
+      </button>
+    </div>
+
+    <!-- Thumb-Friendly Number Pad (1-9) -->
+    <div class="grid grid-cols-9 gap-1 sm:gap-1.5 px-0.5">
+      @for (num of numbers; track num) {
+      <button
+        type="button"
+        (click)="inputNumber(num)"
+        [disabled]="remainingCounts()[num] === 0"
+        class="flex flex-col items-center justify-center py-2.5 sm:py-3 rounded-xl bg-white border border-[#F0D5DC] shadow-sm transition-all active:scale-90 hover:bg-[#FCE7EC] disabled:opacity-35 disabled:pointer-events-none"
+      >
+        <span
+          class="text-lg sm:text-xl font-extrabold leading-none text-[#C04D6B]"
+          >{{ num }}</span
+        >
+        <span class="text-[9px] font-bold text-[#B57B8A] mt-1 leading-none">
+          {{ remainingCounts()[num] }}
+        </span>
+      </button>
+      }
+    </div>
+  </div>
+
+  <!-- Win Celebration Modal with Japanese Hanko Stamp -->
+  @if (isWon()) {
+  <div
+    class="fixed inset-0 z-30 flex items-center justify-center p-4 bg-[#3D2C35]/40 backdrop-blur-[2px] animate-fade-in"
+  >
+    <div
+      class="relative w-full max-w-[340px] rounded-3xl bg-[#FFF7F8] border-2 border-[#F0D5DC] shadow-2xl p-6 text-center flex flex-col items-center gap-4"
+    >
+      <!-- Decorative Red Hanko Stamp -->
+      <div class="hanko-stamp" aria-hidden="true">
+        <span>よくでき</span>
+        <span>ました</span>
+      </div>
+
+      <div>
+        <p
+          class="text-[11px] font-bold uppercase tracking-widest text-[#C04D6B]"
+        >
+          Well done!
+        </p>
+        <h2 class="font-title text-2xl font-bold text-[#3D2C35] mt-0.5">
+          Puzzle Complete
+        </h2>
+      </div>
+
+      <!-- Gift Message Box -->
+      <div
+        class="w-full rounded-2xl bg-white border border-[#E8C5CE] p-4 shadow-inner"
+      >
+        <p class="text-sm font-semibold text-[#3D2C35] leading-relaxed">
+          "{{ customWinNote() }}"
+        </p>
+      </div>
+
+      <!-- Stats Summary -->
+      <div class="w-full grid grid-cols-3 gap-2 text-xs">
+        <div class="rounded-xl bg-white/80 border border-[#F0D5DC] py-2">
+          <span class="block text-[10px] text-[#8C5E6B] font-semibold"
+            >Time</span
+          >
+          <span class="font-bold text-[#3D2C35] tabular-nums"
+            >{{ formattedTime() }}</span
+          >
+        </div>
+        <div class="rounded-xl bg-white/80 border border-[#F0D5DC] py-2">
+          <span class="block text-[10px] text-[#8C5E6B] font-semibold"
+            >Mistakes</span
+          >
+          <span class="font-bold text-[#3D2C35]">{{ mistakes() }}</span>
+        </div>
+        <div class="rounded-xl bg-white/80 border border-[#F0D5DC] py-2">
+          <span class="block text-[10px] text-[#8C5E6B] font-semibold"
+            >Level</span
+          >
+          <span class="font-bold text-[#3D2C35] capitalize"
+            >{{ difficulty() }}</span
+          >
+        </div>
+      </div>
+
+      <button
+        type="button"
+        (click)="startNewGame(difficulty())"
+        class="w-full py-3 rounded-full bg-[#C04D6B] text-white font-bold text-sm shadow-md hover:brightness-105 active:scale-95 transition-all"
+      >
+        Play Again
+      </button>
+    </div>
+  </div>
+  }
+</div>
