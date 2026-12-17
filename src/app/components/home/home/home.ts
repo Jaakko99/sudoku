@@ -1,6 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { Component, OnInit, signal } from '@angular/core';
-import { Router, RouterLink } from '@angular/router';
+import { Router } from '@angular/router';
 
 type Difficulty = 'easy' | 'medium' | 'hard';
 
@@ -14,7 +14,7 @@ interface SavedSummary {
 const STORAGE_KEY = 'sakura_sudoku_save_v1';
 
 @Component({
-  imports: [RouterLink,CommonModule],
+  imports: [CommonModule],
   selector: 'app-home',
   styleUrl: './home.scss',
   templateUrl: './home.html',
